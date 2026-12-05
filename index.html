@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CGL 2027 Tuition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:opsz,wght@6..12,400;6..12,700;6..12,800&display=swap">
+<style>
+/* VOICE everyday study: a tuition class you open each morning, calm but firm
+   IDEA the classroom blackboard: the teacher has chalked today's countdown, lessons and the notice of the day
+   PICTURE a full-width chalkboard with the live exam countdown in big chalk numerals and the phase strip under it
+   COLOUR blackboard green #1d3b31, chalk white, chalk yellow accent, YouTube red only on watch buttons, white paper below
+   TYPE Baloo 2 (Indian-made, round, chalky) for numbers and titles + Nunito Sans text
+   LAYOUT laptop: board = countdown left, today's routine right; lesson cards in 3 columns; phone: stacked, countdown first */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#14211c,#e6ede8);--muted:light-dark(#566861,#9db0a8);--line:light-dark(#dde5e1,#27342f);--panel:light-dark(#f3f7f5,#162019);--board:#1d3b31;--board2:#244a3d;--chalk:#f3efe4;--yellow:#ffd54a;--red:light-dark(#cf2a1f,#ff5a4e);--ok:light-dark(#17784d,#5fd39a);--warn:light-dark(#a1560b,#ffb15c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:21px;line-height:1.15}
+a{color:inherit}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding:clamp(24px,3.5vw,52px) max(4vw,16px)}
+header{background:var(--board);color:var(--chalk);padding:10px max(4vw,16px);position:sticky;top:0;z-index:5;border-bottom:1px solid #ffffff1f}
+header .wrap{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.brand{font:800 21px/1 "Baloo 2",sans-serif;white-space:nowrap}
+.brand span{color:var(--yellow)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
+nav a{flex:none;text-decoration:none;padding:9px 13px;border-radius:9px;font-weight:700;font-size:15px;color:#f3efe4cc;min-height:40px}
+nav a[aria-current]{background:#ffffff1a;color:var(--chalk);box-shadow:inset 0 -3px 0 var(--yellow)}
+section[data-view]{display:none}
+section[data-view].on{display:block}
+.board{background:var(--board) radial-gradient(120% 80% at 20% 0%,#2b5546 0%,transparent 60%);color:var(--chalk)}
+.board .wrap{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+.kicker{font-size:15px;color:#f3efe4bb;margin:0 0 6px}
+.clock{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));gap:10px;margin:6px 0 18px}
+.clock div{border:2px dashed #f3efe455;border-radius:14px;padding:10px 6px 6px;text-align:center}
+.clock b{display:block;font:800 clamp(36px,5.4vw,80px)/1 "Baloo 2",sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 0 1px #fff8,0 0 12px #ffffff22}
+.clock div:first-child b{color:var(--yellow)}
+.clock small{font-size:14px;color:#f3efe4bb}
+.sub{display:flex;flex-wrap:wrap;gap:6px 22px;font-size:15px;color:#f3efe4d9;margin-bottom:16px}
+.sub b{color:var(--chalk)}
+.phases{display:flex;gap:3px;margin-top:6px}
+.phases div{position:relative;height:40px;border-radius:7px;background:#ffffff14;padding:5px 8px;font-size:13px;line-height:1.15;overflow:hidden;color:#f3efe4cc}
+.phases div.now{background:#ffd54a2e;color:var(--chalk);outline:2px solid var(--yellow)}
+.phases div.past{background:#ffffff26}
+.phases i{position:absolute;top:0;bottom:0;width:3px;background:var(--yellow)}
+.phasewhat{font-size:15px;color:#f3efe4d9;margin:10px 0 0}
+.tcd{display:grid;gap:6px;margin-top:16px}
+.tcd a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;text-decoration:none;background:#ffffff10;border-radius:11px;padding:9px 13px}
+.tcd a:hover{background:#ffffff1c}
+.tcd small{color:#f3efe4b3;font-size:13.5px;display:block}
+.tcd b{font-weight:800}
+.tcd em{font:800 30px/1 "Baloo 2",sans-serif;font-style:normal;color:var(--yellow);text-align:right;white-space:nowrap}
+.tcd em small{display:inline;font:600 14px "Nunito Sans",sans-serif;color:#f3efe4b3;margin-left:4px}
+.routine{background:var(--board2);border-radius:16px;padding:16px 18px;border:1px solid #ffffff1a}
+.routine h3{color:var(--chalk);margin-bottom:8px}
+.rt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;padding:7px 0;border-top:1px dashed #f3efe433}
+.rt label{display:contents;cursor:pointer}
+.rt input{width:22px;height:22px;accent-color:#ffd54a}
+.rt span b{display:block;font-weight:800}
+.rt span small{color:#f3efe4b3;font-size:13.5px}
+.dayactions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:11px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;text-decoration:none;font-size:15px}
+.btn:hover{border-color:var(--muted)}
+.btn.chalk{background:transparent;color:var(--chalk);border-color:#f3efe466}
+.btn.yel{background:var(--yellow);color:#1d2a20;border-color:var(--yellow)}
+.btn.yt{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn[disabled]{opacity:.5;cursor:default}
+.tri{width:0;height:0;border-left:11px solid currentColor;border-top:7px solid transparent;border-bottom:7px solid transparent}
+.lessons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:16px}
+.card{border:1.5px solid var(--line);border-radius:16px;padding:18px;background:var(--bg);display:flex;flex-direction:column;gap:12px}
+.lab{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);font-weight:700}
+.stars{color:#c99700;letter-spacing:1px;white-space:nowrap}
+.bar{height:10px;border-radius:9px;background:var(--panel);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--board);border-radius:9px}
+:root[data-theme=dark] .bar i{background:var(--yellow)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bar i{background:var(--yellow)}}
+.cd{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cd b{font:800 34px/1 "Baloo 2",sans-serif;white-space:nowrap}
+.cd span{color:var(--muted);font-size:14.5px}
+.chip{display:inline-block;font-size:13px;font-weight:800;padding:2px 9px;border-radius:20px;background:var(--panel);border:1px solid var(--line);white-space:nowrap}
+.chip.ok{color:var(--ok)}.chip.late{color:var(--warn)}
+.card ul,.det ul{margin:0;padding-left:20px;font-size:15px}
+.card li,.det li{margin:3px 0}
+.task{font-size:15px;background:var(--panel);border-radius:10px;padding:9px 12px}
+.vids{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.vids a.alt{font-size:14.5px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card .row:last-child{margin-top:auto}
+.headrow{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.notice{background:var(--panel);border-top:1px solid var(--line)}
+.pins{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.pin{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:16px;position:relative}
+.pin::before{content:"";position:absolute;top:-7px;left:22px;width:14px;height:14px;border-radius:50%;background:var(--red);box-shadow:0 2px 0 #0003}
+.pin h3{font-size:18px;margin-bottom:8px}
+.big{font:800 clamp(30px,4vw,44px)/1.05 "Baloo 2",sans-serif}
+.tbl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 16px;font-variant-numeric:tabular-nums;font-size:15.5px}
+.sq{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;text-align:center;font-variant-numeric:tabular-nums}
+.sq div{background:var(--panel);border-radius:8px;padding:6px 2px;font-size:14px}
+.sq b{display:block;font-size:17px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.tabs button{min-height:42px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);font-weight:800;font-size:15px}
+.tabs button[aria-pressed=true]{background:var(--board);color:var(--chalk);border-color:var(--board)}
+.track{display:flex;flex-direction:column;gap:8px}
+details.top{border:1.5px solid var(--line);border-radius:12px;background:var(--bg)}
+details.top summary{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:11px 14px;cursor:pointer;list-style:none}
+details.top summary::-webkit-details-marker{display:none}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;font-weight:800}
+.dot.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.dot.cur{border-color:var(--yellow);background:#ffd54a55}
+.when{font-size:13.5px;color:var(--muted);white-space:nowrap;text-align:right}
+.det{padding:4px 16px 16px 52px;display:grid;gap:10px}
+.prac{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:24px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.qbox{background:var(--board);color:var(--chalk);border-radius:18px;padding:clamp(18px,3vw,32px);min-height:330px;display:flex;flex-direction:column;gap:14px}
+.q{font:800 clamp(44px,8vw,84px)/1 "Baloo 2",sans-serif;text-align:center;margin:10px 0;font-variant-numeric:tabular-nums}
+.qbox input{width:100%;max-width:260px;margin:0 auto;display:block;text-align:center;font:800 30px "Baloo 2",sans-serif;padding:8px;border-radius:12px;border:2px solid #f3efe488;background:#00000033;color:var(--chalk)}
+.fb{text-align:center;min-height:26px;font-weight:800}
+.fb.ok{color:#8ff0b8}.fb.no{color:#ffb4ab}
+.qmeta{display:flex;justify-content:space-between;font-size:15px;color:#f3efe4cc}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px;font-variant-numeric:tabular-nums}
+.grid div{background:#ffffff14;border-radius:9px;padding:7px;text-align:center;font-size:15px}
+.grid b{display:block;font:800 20px/1.1 "Baloo 2",sans-serif;color:var(--yellow)}
+label.f{display:grid;gap:4px;font-weight:700;font-size:15px}
+input.t,select,textarea{border:1.5px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--bg);min-height:44px;width:100%}
+.flash{background:var(--board);color:var(--chalk);border-radius:18px;min-height:260px;display:grid;place-items:center;text-align:center;padding:26px;cursor:pointer;border:0;width:100%}
+.flash .front{font:800 clamp(26px,4vw,40px)/1.15 "Baloo 2",sans-serif}
+.flash .back{font:700 clamp(20px,3vw,28px)/1.3 "Nunito Sans",sans-serif;color:var(--yellow);margin-top:14px}
+.flash small{display:block;margin-top:14px;color:#f3efe4aa;font-size:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px;margin:14px 0 20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{display:block;font:800 40px/1 "Baloo 2",sans-serif}
+.stat span{color:var(--muted);font-size:14px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(18px,1fr));gap:4px;margin-top:10px}
+.wall i{aspect-ratio:1;border-radius:4px;background:var(--panel);border:1px solid var(--line)}
+.wall i.h{background:#ffd54a;border-color:#e2b52a}
+.wall i.f{background:var(--board);border-color:var(--board)}
+:root[data-theme=dark] .wall i.f{background:var(--ok);border-color:var(--ok)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .wall i.f{background:var(--ok);border-color:var(--ok)}}
+.wall i.t{outline:2px solid var(--red);outline-offset:1px}
+.wall i.x{background:var(--red);border-color:var(--red)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px;margin-top:22px}
+.form{display:grid;gap:10px}
+.log{display:grid;gap:8px;margin-top:12px}
+.log div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px}
+.log button{float:right;border:0;background:none;color:var(--muted);font-weight:800;min-height:32px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;vertical-align:-2px;margin-right:5px;border:1px solid var(--line)}
+footer{padding:22px max(4vw,16px);color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+@media(max-width:960px){.lessons,.pins{grid-template-columns:repeat(2,minmax(0,1fr))}.prac{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:760px){.board .wrap,.two{grid-template-columns:minmax(0,1fr)}.phases div{font-size:0;height:14px;padding:0}nav{margin-left:0;width:100%}}
+@media(max-width:600px){.lessons,.pins{grid-template-columns:minmax(0,1fr)}.clock{gap:6px}.clock div{padding:8px 2px 4px}.det{padding-left:16px}details.top summary{grid-template-columns:24px minmax(0,1fr)}.when{grid-column:2;text-align:left}th,td{padding:6px 4px;font-size:14px}}
+@media(prefers-reduced-motion:no-preference){.clock b{transition:color .3s}.flash{transition:transform .15s}.flash:active{transform:scale(.99)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">CGL 2027 <span>· Road to ASO</span></div>
+  <nav id="nav">
+    <a href="#today">Today</a><a href="#syllabus">Syllabus</a><a href="#practice">Daily practice</a><a href="#formulae">Formulae</a><a href="#progress">Progress</a>
+  </nav>
+</div></header>
+
+<main>
+<section data-view="today">
+  <div class="band board"><div class="wrap">
+    <div>
+      <p class="kicker" id="tLabel">SSC CGL 2027 Tier 1 (estimated) starts in</p>
+      <div class="clock" aria-live="off">
+        <div><b id="cD">—</b><small>days</small></div><div><b id="cH">—</b><small>hours</small></div><div><b id="cM">—</b><small>minutes</small></div><div><b id="cS">—</b><small>seconds</small></div>
+      </div>
+      <div class="sub" id="subline"></div>
+      <div class="phases" id="phaseStrip"></div>
+      <p class="phasewhat" id="phaseWhat"></p>
+      <div class="tcd" id="topicCd"></div>
+    </div>
+    <div class="routine">
+      <h3 id="rtTitle">Today’s routine</h3>
+      <div id="routine"></div>
+      <div class="dayactions">
+        <button class="btn yel sm" id="neverZero" type="button">Bad day? Do the 30-minute never-zero version</button>
+      </div>
+    </div>
+  </div></div>
+
+  <div class="band"><div class="wrap">
+    <div class="headrow"><h2>Today’s lessons</h2><span class="muted" id="dayNo"></span></div>
+    <div class="lessons" id="lessons"></div>
+  </div></div>
+
+  <div class="band notice"><div class="wrap">
+    <div class="headrow"><h2>Daily practice notice</h2><span class="muted">Changes every day. Read it in the morning, test yourself at night.</span></div>
+    <div class="pins" id="pins"></div>
+  </div></div>
+</section>
+
+<section data-view="syllabus">
+  <div class="band"><div class="wrap">
+    <div class="headrow"><h2>Syllabus, basics to advanced</h2><span class="muted" id="sylCount"></span></div>
+    <p class="muted">Topics run in the order of your plan. ★★★ = comes almost every shift, study first. Dates are the target finish for each topic; tick a topic when you finish it and the next one moves up.</p>
+    <div class="tabs" id="trackTabs"></div>
+    <div class="track" id="trackList"></div>
+  </div></div>
+</section>
+
+<section data-view="practice">
+  <div class="band"><div class="wrap">
+    <h2>Daily practice</h2>
+    <p class="muted">Ten questions, typed answers, a timer. Learn mode shows the full chart first. Finish one set a day to colour today on your wall chart.</p>
+    <div class="prac">
+      <div class="panel">
+        <div class="tabs" id="setTabs" style="margin-top:0"></div>
+        <div id="setOpts" class="form"></div>
+        <div class="row" style="margin-top:14px">
+          <button class="btn yel" id="startTest" type="button">Start 10-question test</button>
+          <button class="btn" id="learnBtn" type="button">Learn chart</button>
+        </div>
+        <p class="muted" id="bestLine" style="margin-bottom:0"></p>
+      </div>
+      <div class="qbox" id="qbox"></div>
+    </div>
+  </div></div>
+</section>
+
+<section data-view="formulae">
+  <div class="band"><div class="wrap">
+    <div class="headrow"><h2>Formula sheets</h2>
+      <div class="tabs" style="margin:0" id="modeTabs"><button type="button" data-m="sheet" aria-pressed="true">Sheet</button><button type="button" data-m="cards" aria-pressed="false">Flashcards</button></div>
+    </div>
+    <div class="tabs" id="deckTabs"></div>
+    <div id="deckBody"></div>
+  </div></div>
+</section>
+
+<section data-view="progress">
+  <div class="band"><div class="wrap">
+    <h2>Progress</h2>
+    <div class="stats" id="stats"></div>
+    <h3>Wall chart: one box per day until Tier 1</h3>
+    <div class="legend"><span><i style="background:var(--board)"></i>All blocks done</span><span><i style="background:#ffd54a"></i>Never-zero day or a drill</span><span><i style="background:var(--red)"></i>Missed</span><span><i style="outline:2px solid var(--red)"></i>Today</span></div>
+    <div class="wall" id="wall"></div>
+    <div class="two">
+      <div class="panel">
+        <h3>Sunday check-in</h3>
+        <form class="form" id="ckForm">
+          <label class="f">Days coloured in this week (out of 7)<input class="t" id="ckDays" type="number" min="0" max="7" inputmode="numeric"></label>
+          <label class="f">Mock score: total and per section<input class="t" id="ckMock" type="text"></label>
+          <label class="f">My 3 weakest topics this week<input class="t" id="ckWeak" type="text"></label>
+          <label class="f">What got in the way?<input class="t" id="ckWay" type="text"></label>
+          <label class="f">Next week’s 3 big goals<input class="t" id="ckGoals" type="text"></label>
+          <button class="btn yel" type="submit">Save check-in</button>
+        </form>
+        <div class="log" id="ckLog"></div>
+      </div>
+      <div class="panel">
+        <h3>Mistakes notebook</h3>
+        <form class="form" id="mkForm">
+          <label class="f">Topic<input class="t" id="mkTopic" type="text" placeholder="e.g. Percentage"></label>
+          <label class="f">Question or what went wrong<textarea id="mkWhat" rows="2"></textarea></label>
+          <label class="f">Right method<textarea id="mkFix" rows="2"></textarea></label>
+          <button class="btn yel" type="submit">Add to notebook</button>
+        </form>
+        <div class="log" id="mkLog"></div>
+      </div>
+    </div>
+    <div class="two">
+      <div class="panel">
+        <h3>Exam dates</h3>
+        <p class="muted" style="margin-top:4px">Estimates from the 2026 cycle. Change them when SSC announces the 2027 dates.</p>
+        <div class="form">
+          <label class="f">Plan start<input class="t" id="sStart" type="date"></label>
+          <label class="f">Tier 1 date<input class="t" id="sT1" type="date"></label>
+          <label class="f">Tier 2 date<input class="t" id="sT2" type="date"></label>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Backup</h3>
+        <p class="muted" style="margin-top:4px">Progress is saved in this browser only. Copy the backup to move it to another phone or laptop, then paste it there.</p>
+        <div class="row"><button class="btn" id="bkCopy" type="button">Copy backup</button><button class="btn" id="bkLoad" type="button">Restore from pasted text</button></div>
+        <textarea id="bkText" rows="3" style="margin-top:10px" aria-label="Backup text"></textarea>
+        <p class="muted" id="bkMsg"></p>
+      </div>
+    </div>
+  </div></div>
+</section>
+</main>
+<footer><div class="wrap">Videos are free YouTube lessons picked from search results for each topic (Dec 2026). If one is removed, use “More videos” on the card. Exam dates are estimates until the official SSC notice.</div></footer>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
