@@ -82,35 +82,26 @@ function phaseList() {
 }
 function renderBoard() {
   const c = cfg(), td = today(), ph = phaseList();
-  const t1 = pd(c.tier1), t2 = pd(c.tier2);
   const cur = ph.find(p => td >= p.a && td <= p.b) || (td < ph[0].a ? ph[0] : ph[ph.length - 1]);
   const total = diff(ph[0].a, ph[ph.length - 1].b) || 1;
   $('phaseStrip').innerHTML = ph.map(p => {
-    const w = Math.max(6, diff(p.a, p.b) / total * 100);
     const cls = p === cur ? 'now' : td > p.b ? 'past' : '';
-    const mark = p === cur && td >= p.a ? `<i style="left:${Math.min(98, diff(p.a, td) / Math.max(1, diff(p.a, p.b)) * 100)}%"></i>` : '';
-    return `<div class="${cls}" style="flex:${w} 1 0" title="${esc(p.n)}: ${fmtY(p.a)} – ${fmtY(p.b)}">${mark}${esc(p.n)}</div>`;
+    return `<div class="${cls}" style="flex:${Math.max(4, diff(p.a, p.b) / total * 100)} 1 0" title="${esc(p.n)}: ${fmtY(p.a)} – ${fmtY(p.b)}"></div>`;
   }).join('');
   const pleft = Math.max(0, diff(td, cur.b));
-  $('phaseWhat').innerHTML = `<b>Phase ${ph.indexOf(cur) + 1}: ${esc(cur.n)}</b> (${fmt(cur.a)} – ${fmt(cur.b)}, ${plural(pleft, 'day')} left). ${esc(cur.what)}`;
-  const tier2Days = Math.max(0, diff(td, t2));
-  $('subline').innerHTML = `<span>Tier 1: <b>${fmtY(t1)}</b></span><span>Tier 2 in <b>${plural(tier2Days, 'day')}</b></span><span>Streak: <b>${plural(streak(), 'day')}</b></span>`;
-  $('topicCd').innerHTML = [D.tracks[0], blockTrack(), D.tracks[3]].map(tr => {
-    const t = current(tr); if (!t) return '';
-    const st = status(t);
-    return `<a href="#lessons-${tr.id}"><span><small>${esc(tr.name)} · topic countdown</small><b>${esc(t.t)}</b></span><em>${st.left}<small>${st.left === 1 ? 'day' : 'days'} left</small></em></a>`;
-  }).join('');
-  const k = ymd(td), rec = S.days[k] || { r: [] };
-  $('rtTitle').textContent = sunday() ? 'Sunday routine: mock day' : `Today’s routine · ${fmt(td)}`;
-  $('routine').innerHTML = routine().map((r, i) => `<div class="rt"><label><input type="checkbox" data-rt="${i}" ${rec.r[i] ? 'checked' : ''}><span><b>${esc(r[1])} <small>· ${esc(r[0])}</small></b><small>${esc(r[2])}</small></span></label></div>`).join('');
-  $('neverZero').textContent = rec.nz ? 'Never-zero done: 10 maths questions + 10 words. Streak kept.' : 'Bad day? Do 30 minutes: 10 maths questions + 10 words';
+  $('phaseLine').innerHTML = `Phase ${ph.indexOf(cur) + 1} of 5: <b>${esc(cur.n)}</b> · ${plural(pleft, 'day')} left · Streak <b>${plural(streak(), 'day')}</b>`;
+  const k = ymd(td), rec = S.days[k] || { r: [] }, rt = routine();
+  const n = rt.filter((_, i) => rec.r[i]).length;
+  $('rtCount').textContent = `${n} of ${rt.length}`;
+  $('routine').innerHTML = rt.map((r, i) => `<label class="pill" title="${esc(r[2])}"><input type="checkbox" data-rt="${i}" ${rec.r[i] ? 'checked' : ''}>${esc(r[1])} <small>${esc(r[0])}</small></label>`).join('');
+  $('neverZero').textContent = rec.nz ? '✓ Never-zero day done. Streak kept.' : 'Bad day? Just do 10 maths questions + 10 words to keep your streak.';
   tick();
 }
 function tick() {
   const c = cfg(), now = new Date();
-  let tgt = pd(c.tier1), lab = 'SSC CGL 2027 Tier 1 (estimated) starts in';
+  let tgt = pd(c.tier1), lab = 'Days to SSC CGL Tier 1';
   tgt.setHours(9);
-  if (now > tgt) { tgt = pd(c.tier2); tgt.setHours(9); lab = 'SSC CGL 2027 Tier 2 (estimated) starts in'; }
+  if (now > tgt) { tgt = pd(c.tier2); tgt.setHours(9); lab = 'Days to SSC CGL Tier 2'; }
   const ms = Math.max(0, tgt - now);
   if ($('tLabel').textContent !== lab) $('tLabel').textContent = lab;
   const p = n => String(n).padStart(2, '0');
@@ -119,64 +110,50 @@ function tick() {
   $('cM').textContent = p(Math.floor(ms / 6e4) % 60);
   $('cS').textContent = p(Math.floor(ms / 1e3) % 60);
 }
-function vidHtml(t) {
-  const more = ytq(t.t + ' SSC CGL one shot');
+function watchBtn(t) {
   if (!t.v) {
     const m = today().toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
-    return `<div class="vids"><a class="btn yt" href="${ytq('SSC CGL current affairs ' + m)}" target="_blank" rel="noopener"><span class="tri"></span>Watch: current affairs ${esc(m)}</a></div>`;
+    return `<a class="btn yt" href="${ytq('SSC CGL current affairs ' + m)}" target="_blank" rel="noopener"><span class="tri"></span>Watch</a>`;
   }
-  return `<div class="vids"><a class="btn yt" href="${yt(t.v[0])}" target="_blank" rel="noopener"><span class="tri"></span>Watch the lesson</a>
-    <span class="muted" style="font-size:14px">${esc(t.v[1])}</span>
-    ${(t.x || []).map(x => `<a class="alt" href="${yt(x[0])}" target="_blank" rel="noopener">▸ Also: ${esc(x[1])}</a>`).join('')}
-    <a class="alt" href="${more}" target="_blank" rel="noopener">▸ More videos on this topic</a></div>`;
+  return `<a class="btn yt" href="${yt(t.v[0])}" target="_blank" rel="noopener"><span class="tri"></span>Watch lesson</a>`;
+}
+function moreHtml(t) {
+  const vids = t.v ? [`<li>Main video: ${esc(t.v[1])}</li>`, ...(t.x || []).map(x => `<li><a href="${yt(x[0])}" target="_blank" rel="noopener">${esc(x[1])}</a></li>`)] : [];
+  vids.push(`<li><a href="${ytq(t.t + ' SSC CGL one shot')}" target="_blank" rel="noopener">More videos on this topic</a></li>`);
+  return `<ul>${t.n.map(x => `<li>${esc(x)}</li>`).join('')}</ul><p class="muted sm">Tier 1: ${esc(t.q)} Qs</p><ul class="vl">${vids.join('')}</ul>`;
 }
 function lessonCard(tr) {
   const t = current(tr);
-  if (!t) return `<article class="card"><div class="lab"><span>${esc(tr.name)} · ${esc(tr.block)}</span></div><h3>Every ${esc(tr.name)} topic finished</h3><p>Now: one previous-year section a day, timed, and redo the mistakes notebook.</p></article>`;
-  const st = status(t), list = sched(tr), idx = list.findIndex(x => x.key === t.key);
+  if (!t) return `<article class="card"><div class="lab">${esc(tr.name)}</div><h3>All ${esc(tr.name)} topics finished</h3><p class="task">Now: one previous-year section a day, timed.</p></article>`;
+  const st = status(t);
   return `<article class="card" id="lessons-${tr.id}">
-    <div class="lab"><span>${esc(tr.name)} · ${esc(tr.block)}</span><span class="stars" title="Priority">${'★'.repeat(t.s)}</span></div>
-    <div><h3>${esc(t.t)}</h3><div class="muted" style="font-size:14px;margin-top:4px">Topic ${idx + 1} of ${list.length} · Tier 1: ${esc(t.q)} Qs</div></div>
-    <div><div class="cd"><b>${st.left ? st.left : '0'}</b><span>${esc(st.txt)}</span> <span class="chip ${st.chip[0]}">${esc(st.chip[1])}</span></div>
-      <div class="bar" style="margin-top:8px" role="img" aria-label="Day ${st.dayOf} of ${t.d}"><i style="width:${st.dayOf / t.d * 100}%"></i></div>
-      <div class="muted" style="font-size:13.5px;margin-top:4px">Study day ${st.dayOf} of ${t.d}</div></div>
-    ${vidHtml(t)}
-    <ul>${t.n.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-    <div class="task"><b>Today’s practice:</b> ${esc(t.p)}</div>
-    <div class="row"><button class="btn sm" type="button" data-done="${t.key}">✓ Topic finished, next one</button></div>
+    <div class="lab"><span>${esc(tr.name)}</span><span class="stars" title="Priority">${'★'.repeat(t.s)}</span></div>
+    <h3>${esc(t.t)}</h3>
+    <div class="cd"><b>${st.left}</b><span>${st.left === 1 ? 'day' : 'days'} left</span><span class="chip ${st.chip[0]}">${esc(st.chip[1])}</span></div>
+    <div class="bar" role="img" aria-label="Study day ${st.dayOf} of ${t.d}"><i style="width:${st.dayOf / t.d * 100}%"></i></div>
+    <p class="task">${esc(t.p)}</p>
+    <div class="row">${watchBtn(t)}<button class="btn" type="button" data-done="${t.key}">✓ Done</button></div>
+    <details class="more"><summary>Notes &amp; formulae</summary>${moreHtml(t)}</details>
   </article>`;
 }
 function renderLessons() {
-  const i = dayIdx(), td = today();
-  $('dayNo').textContent = i < 0 ? `Plan starts ${fmt(pd(cfg().start))} (in ${plural(-i, 'day')}). Starting early is fine: day 1 lessons below.` : `Day ${i + 1} of your plan · ${fmt(td)}`;
+  const i = dayIdx();
+  $('dayNo').textContent = i < 0 ? `Plan starts ${fmt(pd(cfg().start))}. You can start early.` : `Day ${i + 1} · ${fmt(today())}`;
   const tr = D.tracks;
   $('lessons').innerHTML = [tr[0], blockTrack(), tr[3]].map(lessonCard).join('');
 }
 function renderPins() {
   const i = dayIdx();
   const tn = 2 + mod(i, 29);
-  const sqA = 1 + 5 * mod(i, 10), cuA = 1 + 5 * mod(i, 6);
-  const fn = 2 + mod(i, 19);
   const cards = D.decks.flatMap(d => d.c.map(c => [d.n, ...c]));
   const f = cards[mod(i, cards.length)];
-  const w = [0, 1, 2, 3].map(k => D.words[mod(i * 4 + k, D.words.length)]);
-  const g = [0, 1].map(k => D.facts[mod(i * 2 + k, D.facts.length)]);
-  const fr = []; for (let k = 1; k < Math.min(fn, 5); k++) fr.push(`${k}/${fn} = ${(k * 100 / fn).toFixed(2).replace(/\.?0+$/, '')}%`);
+  const w = [0, 1].map(k => D.words[mod(i * 2 + k, D.words.length)]);
   $('pins').innerHTML = `
-  <div class="pin"><h3>Table of the day: ${tn}</h3><div class="tbl">${Array.from({ length: 10 }, (_, k) => `<span>${tn} × ${k + 1} = <b>${tn * (k + 1)}</b></span>`).join('')}</div>
-    <div class="row" style="margin-top:12px"><button class="btn sm" type="button" data-drill="tables:${tn}">Drill table ${tn}</button></div></div>
-  <div class="pin"><h3>Squares & cubes of the day</h3>
-    <div class="sq">${Array.from({ length: 5 }, (_, k) => `<div>${sqA + k}²<b>${(sqA + k) ** 2}</b></div>`).join('')}</div>
-    <div class="sq" style="margin-top:6px">${Array.from({ length: 5 }, (_, k) => `<div>${cuA + k}³<b>${(cuA + k) ** 3}</b></div>`).join('')}</div>
-    <div class="row" style="margin-top:12px"><button class="btn sm" type="button" data-drill="squares:50">Drill squares</button><button class="btn sm" type="button" data-drill="cubes:30">Drill cubes</button></div></div>
-  <div class="pin"><h3>Fraction of the day</h3><div class="big">1/${fn} = ${(100 / fn).toFixed(2).replace(/\.?0+$/, '')}%</div>
-    <p class="muted" style="margin:8px 0 0">${fr.slice(1).map(esc).join(' · ') || 'Half of anything is 50%.'}</p>
-    <div class="row" style="margin-top:12px"><button class="btn sm" type="button" data-drill="frac:basic">Drill fraction table</button></div></div>
-  <div class="pin"><h3>Formula of the day · ${esc(f[0])}</h3><div class="big" style="font-size:clamp(22px,3vw,30px)">${esc(f[1])}</div><p style="margin:6px 0 0;font-weight:800">= ${esc(f[2])}</p>
-    <div class="row" style="margin-top:12px"><a class="btn sm" href="#formulae">All formula sheets</a></div></div>
-  <div class="pin"><h3>Words of the day</h3>${w.map(x => `<p style="margin:4px 0"><b>${esc(x[0])}</b>: ${esc(x[1])} <span class="muted">(opposite: ${esc(x[2])})</span></p>`).join('')}
-    <p class="muted" style="margin:8px 0 0;font-size:14px">Your plan says 20 words a day: add 16 more from your vocab book.</p></div>
-  <div class="pin"><h3>GK facts of the day</h3>${g.map(x => `<p style="margin:4px 0">${esc(x)}</p>`).join('')}</div>`;
+  <div class="pin"><h3>Table of ${tn}</h3><div class="tbl">${Array.from({ length: 10 }, (_, k) => `<span>${tn} × ${k + 1} = <b>${tn * (k + 1)}</b></span>`).join('')}</div>
+    <button class="btn sm" type="button" data-drill="tables:${tn}">Test me</button></div>
+  <div class="pin"><h3>Formula · ${esc(f[0])}</h3><p class="big">${esc(f[1])}</p><p class="ans">= ${esc(f[2])}</p>
+    <a class="btn sm" href="#formulae">All formulae</a></div>
+  <div class="pin"><h3>Words</h3>${w.map(x => `<p class="word"><b>${esc(x[0])}</b> ${esc(x[1])}<br><span class="muted">opposite: ${esc(x[2])}</span></p>`).join('')}</div>`;
 }
 
 /* ---------- syllabus ---------- */
@@ -191,9 +168,8 @@ function renderSyllabus() {
     return `<details class="top" ${isCur ? 'open' : ''}><summary><span class="dot ${dn ? 'done' : isCur ? 'cur' : ''}">${dn ? '✓' : i + 1}</span>
       <span><b>${esc(t.t)}</b> <span class="stars">${'★'.repeat(t.s)}</span></span>
       <span class="when">${dn ? 'Finished ' + fmt(pd(dn)) : (t.d > 1 ? fmt(t.sd) + ' – ' : '') + fmt(t.ed)}</span></summary>
-      <div class="det"><div class="muted" style="font-size:14px">${plural(t.d, 'study day')} · Tier 1: ${esc(t.q)} Qs</div>${vidHtml(t)}
-      <ul>${t.n.map(x => `<li>${esc(x)}</li>`).join('')}</ul><div class="task"><b>Practice:</b> ${esc(t.p)}</div>
-      <div class="row"><button class="btn sm" type="button" data-toggle="${t.key}">${dn ? 'Mark as not finished' : '✓ Mark finished'}</button></div></div></details>`;
+      <div class="det"><p class="task">${plural(t.d, 'study day')} · ${esc(t.p)}</p>${moreHtml(t)}
+      <div class="row">${watchBtn(t)}<button class="btn" type="button" data-toggle="${t.key}">${dn ? 'Mark as not finished' : '✓ Mark finished'}</button></div></div></details>`;
   }).join('');
 }
 
@@ -297,8 +273,7 @@ function renderProgress() {
   const c = cfg(), st = pd(c.start), t1 = pd(c.tier1), td = today();
   const all = D.tracks.flatMap(sched), done = all.filter(t => S.done[t.key]).length;
   const days = Object.keys(S.days).filter(k => level(k) > 0).length;
-  const tests = Object.values(S.days).reduce((a, r) => a + (r.drill || 0), 0);
-  $('stats').innerHTML = [[streak(), 'day streak'], [days, 'days coloured in'], [`${done}/${all.length}`, 'topics finished'], [tests, 'practice tests taken'], [Math.max(0, diff(td, t1)), 'days to Tier 1']]
+  $('stats').innerHTML = [[streak(), 'day streak'], [days, 'days done'], [`${done}/${all.length}`, 'topics finished']]
     .map(s => `<div class="stat"><b>${esc(s[0])}</b><span>${esc(s[1])}</span></div>`).join('');
   const n = Math.max(1, diff(st, t1) + 1), cells = [];
   for (let i = 0; i < n; i++) {
@@ -317,7 +292,9 @@ const VIEWS = ['today', 'syllabus', 'practice', 'formulae', 'progress'];
 function route() {
   const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today';
   document.querySelectorAll('section[data-view]').forEach(s => s.classList.toggle('on', s.dataset.view === v));
-  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
+  const nv = v === 'formulae' ? 'practice' : v;
+  document.querySelectorAll('#nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + nv));
+  window.scrollTo(0, 0);
   if (v === 'today') { renderBoard(); renderLessons(); renderPins(); }
   if (v === 'syllabus') renderSyllabus();
   if (v === 'practice') { renderSetPanel(); if (!Q) renderLearn(); }
@@ -391,4 +368,12 @@ $('bkLoad').addEventListener('click', () => {
 window.addEventListener('hashchange', route);
 setInterval(() => { if (document.querySelector('[data-view=today]').classList.contains('on')) tick(); }, 1000);
 route();
+
+/* ---------- install ---------- */
+let deferred = null;
+const inst = $('installBtn');
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; inst.hidden = false; });
+inst.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); try { await deferred.userChoice; } catch (err) { } deferred = null; inst.hidden = true; });
+window.addEventListener('appinstalled', () => { inst.hidden = true; });
+if ('serviceWorker' in navigator && location.protocol === 'https:') { try { navigator.serviceWorker.register('sw.js').catch(() => { }); } catch (err) { } }
 }
