@@ -7,7 +7,8 @@ const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y,
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const diff = (a, b) => Math.round((pd(ymd(b)) - pd(ymd(a))) / 864e5);
-const fmt = d => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+const fmt = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+const fmtL = d => d.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const fmtY = d => d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const mod = (a, m) => ((a % m) + m) % m;
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
@@ -80,32 +81,44 @@ function phaseList() {
   const c = cfg(); const v = x => pd(x === 'tier1' ? c.tier1 : x === 'tier2' ? c.tier2 : x);
   return D.phases.map(p => ({ ...p, a: v(p.from), b: v(p.to) }));
 }
+function target() {
+  const c = cfg(), now = new Date();
+  const t1 = pd(c.tier1); t1.setHours(9);
+  if (now <= t1) return { d: pd(c.tier1), at: t1, name: 'Tier 1' };
+  const t2 = pd(c.tier2); t2.setHours(9);
+  return { d: pd(c.tier2), at: t2, name: 'Tier 2' };
+}
+function studyHours(from, to) {
+  let h = 0;
+  for (let d = new Date(from); d < to; d = addD(d, 1)) h += (d.getDay() === 0 || d.getDay() === 6) ? 5 : 3.5;
+  return Math.round(h);
+}
 function renderBoard() {
-  const c = cfg(), td = today(), ph = phaseList();
+  const c = cfg(), td = today(), ph = phaseList(), tg = target();
   const cur = ph.find(p => td >= p.a && td <= p.b) || (td < ph[0].a ? ph[0] : ph[ph.length - 1]);
   const total = diff(ph[0].a, ph[ph.length - 1].b) || 1;
-  $('phaseStrip').innerHTML = ph.map(p => {
-    const cls = p === cur ? 'now' : td > p.b ? 'past' : '';
-    return `<div class="${cls}" style="flex:${Math.max(4, diff(p.a, p.b) / total * 100)} 1 0" title="${esc(p.n)}: ${fmtY(p.a)} – ${fmtY(p.b)}"></div>`;
-  }).join('');
-  const pleft = Math.max(0, diff(td, cur.b));
-  $('phaseLine').innerHTML = `Phase ${ph.indexOf(cur) + 1} of 5: <b>${esc(cur.n)}</b> · ${plural(pleft, 'day')} left · Streak <b>${plural(streak(), 'day')}</b>`;
+  $('phaseStrip').innerHTML = ph.map(p => `<div class="${p === cur ? 'now' : td > p.b ? 'past' : ''}" style="flex:${Math.max(4, diff(p.a, p.b) / total * 100)} 1 0" title="${esc(p.n)}: ${fmt(p.a)} – ${fmt(p.b)}"></div>`).join('');
+  $('tLabel').textContent = `SSC CGL 2027 · ${tg.name} exam`;
+  $('examDate').textContent = fmtL(tg.d);
+  $('phaseLine').innerHTML = `Phase ${ph.indexOf(cur) + 1} of 5: ${esc(cur.n)}<br><span style="font-size:14px;font-weight:600;color:#a9bbd0">${fmt(cur.a)} – ${fmt(cur.b)}</span>`;
+  const t2 = pd(c.tier2);
+  $('tier2Line').textContent = tg.name === 'Tier 1' ? `Tier 2: ${fmtL(t2)} (${plural(Math.max(0, diff(td, t2)), 'day')})` : 'Give it everything. This is the exam that decides your rank.';
+  $('hrsLeft').textContent = studyHours(td, tg.d).toLocaleString('en-IN');
+  const st = pd(c.start), span = Math.max(1, diff(st, pd(c.tier1))), used = Math.min(span, Math.max(0, diff(st, td)));
+  $('usedBar').style.width = (used / span * 100) + '%';
+  $('usedLabel').textContent = td < st ? `Plan starts ${fmtL(st)}` : `Time used: day ${used + 1} of ${span} (${Math.round(used / span * 100)}%) · streak ${plural(streak(), 'day')}`;
   const k = ymd(td), rec = S.days[k] || { r: [] }, rt = routine();
-  const n = rt.filter((_, i) => rec.r[i]).length;
-  $('rtCount').textContent = `${n} of ${rt.length}`;
+  $('rtCount').textContent = `${rt.filter((_, i) => rec.r[i]).length} of ${rt.length}`;
   $('routine').innerHTML = rt.map((r, i) => `<label class="pill" title="${esc(r[2])}"><input type="checkbox" data-rt="${i}" ${rec.r[i] ? 'checked' : ''}>${esc(r[1])} <small>${esc(r[0])}</small></label>`).join('');
-  $('neverZero').textContent = rec.nz ? '✓ Never-zero day done. Streak kept.' : 'Bad day? Just do 10 maths questions + 10 words to keep your streak.';
+  $('neverZero').textContent = rec.nz ? '✓ Short day done. Streak kept.' : 'Bad day? Do just 10 maths questions + 10 words to keep your streak.';
   tick();
 }
 function tick() {
-  const c = cfg(), now = new Date();
-  let tgt = pd(c.tier1), lab = 'Days to SSC CGL Tier 1';
-  tgt.setHours(9);
-  if (now > tgt) { tgt = pd(c.tier2); tgt.setHours(9); lab = 'Days to SSC CGL Tier 2'; }
-  const ms = Math.max(0, tgt - now);
-  if ($('tLabel').textContent !== lab) $('tLabel').textContent = lab;
+  const ms = Math.max(0, target().at - new Date());
   const p = n => String(n).padStart(2, '0');
-  $('cD').textContent = Math.floor(ms / 864e5);
+  const days = Math.floor(ms / 864e5);
+  $('cD').textContent = days;
+  $('cW').textContent = Math.floor(days / 7);
   $('cH').textContent = p(Math.floor(ms / 36e5) % 24);
   $('cM').textContent = p(Math.floor(ms / 6e4) % 60);
   $('cS').textContent = p(Math.floor(ms / 1e3) % 60);
@@ -124,21 +137,18 @@ function moreHtml(t) {
 }
 function lessonCard(tr) {
   const t = current(tr);
-  if (!t) return `<article class="card"><div class="lab">${esc(tr.name)}</div><h3>All ${esc(tr.name)} topics finished</h3><p class="task">Now: one previous-year section a day, timed.</p></article>`;
-  const st = status(t);
-  return `<article class="card" id="lessons-${tr.id}">
-    <div class="lab"><span>${esc(tr.name)}</span><span class="stars" title="Priority">${'★'.repeat(t.s)}</span></div>
-    <h3>${esc(t.t)}</h3>
-    <div class="cd"><b>${st.left}</b><span>${st.left === 1 ? 'day' : 'days'} left</span><span class="chip ${st.chip[0]}">${esc(st.chip[1])}</span></div>
-    <div class="bar" role="img" aria-label="Study day ${st.dayOf} of ${t.d}"><i style="width:${st.dayOf / t.d * 100}%"></i></div>
-    <p class="task">${esc(t.p)}</p>
-    <div class="row">${watchBtn(t)}<button class="btn" type="button" data-done="${t.key}">✓ Done</button></div>
-    <details class="more"><summary>Notes &amp; formulae</summary>${moreHtml(t)}</details>
+  if (!t) return `<article class="lesson"><div><span class="subj">${esc(tr.name)}</span><h3>All topics finished</h3><p class="task">One previous-year section a day, timed.</p></div></article>`;
+  const st = status(t), late = st.chip[0] === 'late';
+  return `<article class="lesson" id="lessons-${tr.id}">
+    <div><span class="subj">${esc(tr.name)} · ${'★'.repeat(t.s)}</span><h3>${esc(t.t)}</h3><p class="task">Today: ${esc(t.p)}</p></div>
+    <div class="lcount${late ? ' late' : ''}"><b>${late ? esc(st.chip[1].split(' ')[0]) : st.left}</b><span>${late ? 'days behind' : (st.left === 1 ? 'day left' : 'days left')}</span></div>
+    <div class="lact">${watchBtn(t)}<button class="btn" type="button" data-done="${t.key}">✓ Done</button></div>
+    <details class="more"><summary>Notes, formulae &amp; finish date (${fmt(t.ed)})</summary>${moreHtml(t)}</details>
   </article>`;
 }
 function renderLessons() {
   const i = dayIdx();
-  $('dayNo').textContent = i < 0 ? `Plan starts ${fmt(pd(cfg().start))}. You can start early.` : `Day ${i + 1} · ${fmt(today())}`;
+  $('dayNo').textContent = i < 0 ? `Plan starts ${fmt(pd(cfg().start))}. You can start early.` : `Day ${i + 1} · ${fmtL(today())}`;
   const tr = D.tracks;
   $('lessons').innerHTML = [tr[0], blockTrack(), tr[3]].map(lessonCard).join('');
 }
@@ -167,7 +177,7 @@ function renderSyllabus() {
     const dn = S.done[t.key], isCur = t === cur || (cur && t.key === cur.key);
     return `<details class="top" ${isCur ? 'open' : ''}><summary><span class="dot ${dn ? 'done' : isCur ? 'cur' : ''}">${dn ? '✓' : i + 1}</span>
       <span><b>${esc(t.t)}</b> <span class="stars">${'★'.repeat(t.s)}</span></span>
-      <span class="when">${dn ? 'Finished ' + fmt(pd(dn)) : (t.d > 1 ? fmt(t.sd) + ' – ' : '') + fmt(t.ed)}</span></summary>
+      <span class="when">${dn ? 'Finished ' + fmt(pd(dn)) : 'by ' + fmt(t.ed)}</span></summary>
       <div class="det"><p class="task">${plural(t.d, 'study day')} · ${esc(t.p)}</p>${moreHtml(t)}
       <div class="row">${watchBtn(t)}<button class="btn" type="button" data-toggle="${t.key}">${dn ? 'Mark as not finished' : '✓ Mark finished'}</button></div></div></details>`;
   }).join('');
